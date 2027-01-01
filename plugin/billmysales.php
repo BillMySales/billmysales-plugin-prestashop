@@ -69,6 +69,13 @@ class Billmysales extends Module
     private const CRON_LIMIT = 50;
 
     /**
+     * Id of the first address this request saved (0: none yet).
+     *
+     * @var int
+     */
+    private $first_saved_address = 0;
+
+    /**
      * Sets the module's metadata.
      */
     public function __construct()
@@ -574,8 +581,15 @@ class Billmysales extends Module
         if ([] === $fields || !$address->id) {
             return;
         }
+        $prefix = CheckoutFields::request_prefix([
+            'firstname' => (string) $address->firstname,
+            'lastname' => (string) $address->lastname,
+            'address1' => (string) $address->address1,
+            'city' => (string) $address->city,
+        ], Tools::getAllValues(), $this->first_saved_address && $this->first_saved_address !== (int) $address->id);
+        $this->first_saved_address = $this->first_saved_address ?: (int) $address->id;
         foreach ($fields as $field) {
-            $value = Tools::getValue('billmysales_' . $field['key']);
+            $value = Tools::getValue($prefix . 'billmysales_' . $field['key']);
             if (false === $value) {
                 continue;
             }

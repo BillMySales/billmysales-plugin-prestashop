@@ -10,7 +10,8 @@ declare(strict_types=1);
 
 function make_key(string $source, string $string): string
 {
-    $normalized = preg_replace("/\\\\\\\\'/", "'", $string);
+    // PrestaShop's own normalization: an apostrophe is escaped in the key.
+    $normalized = preg_replace("/\\\*'/", "\'", $string);
     return strtolower('<{billmysales}prestashop>' . $source) . '_' . md5((string) $normalized);
 }
 

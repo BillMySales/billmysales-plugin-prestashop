@@ -32,6 +32,8 @@
         button.addEventListener('click', function () {
             input.type = input.type === 'password' ? 'text' : 'password';
         });
+        // PrestaShop gives password fields a fixed width, too narrow with the button.
+        input.parentNode.classList.remove('fixed-width-lg');
         var wrapper = document.createElement('div');
         wrapper.className = 'billmysales-secret-wrapper';
         input.parentNode.insertBefore(wrapper, input);

@@ -25,18 +25,22 @@ jobs:
         # versions"): the versions the module supports are these, from the
         # lowest to the latest.
         include:
-          - prestashop: '8.2.8'
+          - prestashop: '8.2.9'
             php: '7.4'
-          - prestashop: '8.2.8'
+          - prestashop: '8.2.9'
             php: '8.1'
           - prestashop: '9.1.5-5.0'
             php: '8.1'
           - prestashop: '9.1.5-5.0'
             php: '8.5'
+          - prestashop: '9.2.2-7.0'
+            php: '8.1'
+          - prestashop: '9.2.2-7.0'
+            php: '8.5'
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Only Docker is needed: every tool runs in a container. The empty
       # PS_SHA256 skips the check of a version other than the stack's default.
@@ -50,7 +54,7 @@ jobs:
 
       - name: Upload the deliveries received
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-results-ps${{ matrix.prestashop }}-php${{ matrix.php }}
           path: var/e2e

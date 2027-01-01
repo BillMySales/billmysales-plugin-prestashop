@@ -57,7 +57,8 @@ final class Extracted
      */
     public function key(): string
     {
-        $normalized = preg_replace("/\\\\\\\\'/", "'", $this->string);
+        // PrestaShop's own normalization: an apostrophe is escaped in the key.
+        $normalized = preg_replace("/\\\*'/", "\'", $this->string);
         return strtolower('<{' . MODULE_NAME . '}prestashop>' . $this->source) . '_' . md5((string) $normalized);
     }
 }

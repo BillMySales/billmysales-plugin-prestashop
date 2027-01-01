@@ -19,13 +19,14 @@ form (e.g. tax id, business activity, receipt or invoice).
   BillMySales.
 - The order detail page shows the last known delivery status, and a "Send to
   BillMySales" button to send it again.
-- The custom fields work in the checkout's address form and in "My
-  addresses"; they can also be filled in from the order detail page (for an
-  order not placed through the checkout) and from the "Add new order" form.
+- The custom fields work in the checkout's address form (the four-step
+  checkout and the one-page checkout of PrestaShop 9.2) and in "My addresses"; they
+  can also be filled in from the order detail page (for an order not placed
+  through the checkout) and from the "Add new order" form.
 
-Requirements: PrestaShop 8.2 or 9.1, PHP 7.4 or later. Tested (end to end,
-every release): PrestaShop 8.2.8 with PHP 7.4 and 8.1, and 9.1.5 with PHP
-8.1 and 8.5.
+Requirements: PrestaShop 8.2, 9.1 or 9.2, PHP 7.4 or later. Tested (end to
+end, every release): PrestaShop 8.2.9 with PHP 7.4 and 8.1, and 9.1.5 and 9.2.2
+with PHP 8.1 and 8.5.
 
 Installation
 ------------
@@ -104,7 +105,7 @@ scripts/                i18n extraction and translation tooling (make i18n)
 
 Every task runs in Docker containers (the host's PHP and Node.js aren't
 used): PHP 7.4, the lowest the plugin supports (so PHPUnit 9.6;
-`PHP_VERSION=8.5` runs them on another one), and ESLint in `node:24-alpine`:
+`PHP_VERSION=8.5` runs them on another one), and ESLint in `node:26-alpine`:
 
 ```shell
 make install        # composer install (dev tools) and npm ci
@@ -135,12 +136,12 @@ By default it runs on the stack's default versions. `E2E_STACK_ENV` (extra
 another combination, e.g. the floor:
 
 ```shell
-E2E_STACK_ENV=$'PS_VERSION=8.2.8\nPS_SHA256=\nPHP_VERSION=7.4' make e2e
+E2E_STACK_ENV=$'PS_VERSION=8.2.9\nPS_SHA256=\nPHP_VERSION=7.4' make e2e
 ```
 
 `.github/workflows/e2e.yml` runs every combination the module supports
-(8.2.8 with PHP 7.4 and 8.1, 9.1.5 with PHP 8.1 and 8.5). `E2E_RECEIVER_PORT`
-changes the receiver's port (default 8099) when another run holds it.
+(8.2.9 with PHP 7.4 and 8.1, 9.1.5 and 9.2.2 with PHP 8.1 and 8.5).
+`E2E_RECEIVER_PORT` changes the receiver's port (default 8099) when another run holds it.
 
 `tests/e2e/run.sh` clones the
 [PrestaShop Docker stack](https://github.com/BillMySales/billmysales-docker-prestashop)
@@ -197,10 +198,10 @@ each choice stays with the code:
   is released). PrestaShop publishes no usage-share data to weigh a lower
   floor against. The versions the module supports are the ones its
   end-to-end tests run on, which are the combinations the PrestaShop Docker
-  stack validates: 8.2.8 with PHP 7.4 and 8.1, and 9.1.5 with PHP 8.1 and
-  8.5 (the lowest and the highest PHP of each line, PHP 7.4 being the
+  stack validates: 8.2.9 with PHP 7.4 and 8.1, and 9.1.5 and 9.2.2 with PHP
+  8.1 and 8.5 (the lowest and the highest PHP of each line, PHP 7.4 being the
   lowest PHP this project's plugins are built with; PrestaShop 8.2 accepts
-  7.2 to 8.1 and 9.1 accepts 8.1 to 8.5), so one toolchain (PHP CS Fixer,
+  7.2 to 8.1, and 9.1 and 9.2 accept 8.1 to 8.5), so one toolchain (PHP CS Fixer,
   PHPStan, PHPUnit) runs unmodified from the floor to the latest PHP tested.
 - **No PHPStan stubs package**: no official stub package for PrestaShop core
   classes exists; `stancer/php-stubs-prestashop` (community) is used
@@ -236,6 +237,15 @@ each choice stays with the code:
   Clearing it (or a shop that doesn't keep it) loses the detail of past
   attempts, so keep it during the first tests of a new installation and
   clear it only once the integration works.
+- **One-page checkout** (`ps_onepagecheckout`, bundled with PrestaShop 9.2,
+  off by default): it posts the delivery and the billing address together,
+  the billing one in `invoice_*` fields, and saves both without telling the
+  hooks which one is being saved. The module recognizes the billing address by
+  its data, or by the order they are saved in when both are identical, so each
+  one keeps its own custom fields. `ps_onepagecheckout` 0.6.7 (the one in
+  PrestaShop 9.2.2) drops a guest's separate billing address: the order, and so
+  the delivery, has the delivery address and its fields. Update that module to
+  0.6.8 or later.
 - **Payload format**: kept the exact "standard" shape (the order's own
   fields, plus `customer`, `cart`, `address`, `billing`, `carrier`,
   `products`, `detail`, `shop`) the 1.x module already sent, since changing

@@ -9,8 +9,8 @@
 # office, or the module's own cron controller), the module sends the order,
 # and tests/e2e/check.php checks what arrived (signature, headers, payload,
 # the order's JSON Schema). Two phases: the module mounted from plugin/
-# (cases 1-10), then the built zip installed through the console (cases
-# 11-12). At the end the stack (containers, volumes, clone) and the
+# (cases 1-11), then the built zip installed through the console (cases
+# 12-13). At the end the stack (containers, volumes, clone) and the
 # receiver are removed; the results stay in var/e2e until the next run or
 # make clean: webhooks/<case>-<time>.body (raw body) and .json (headers,
 # decoded payload, status answered), real deliveries to look at or to
@@ -152,6 +152,43 @@ checkout() { # <jar file> <billing name> [custom field "name=value" args...]
     curl -fsS -c "${jar_path}" -b "${jar_path}" -o /dev/null -X POST "${PS_URL}/pedido" \
         --data-urlencode "${delivery_option}=${delivery_value}" --data-urlencode "delivery_message=" --data-urlencode "confirmDeliveryOption=1"
     local headers
+    headers="$(curl -fsS -c "${jar_path}" -b "${jar_path}" -D - -o /dev/null -X POST "${PS_URL}/module/ps_wirepayment/validation")"
+    printf '%s' "${headers}" | sed -n 's/.*id_order=\([0-9]*\).*/\1/p' | tr -d '\r'
+}
+
+# Places an order through the one-page checkout (bundled since PrestaShop
+# 9.2) as a registered customer, with a billing address other than the
+# delivery one: the form posts both together, the billing one in invoice_*
+# fields. Prints the order id. (The module's 0.6.7 drops a guest's billing
+# address; a registered customer's is kept.)
+checkout_one_page() { # <jar file> <delivery RUT> <billing RUT>
+    local jar_path="${E2E}/$1" mail="$1@example.com" page token headers
+    local opc="${PS_URL}/index.php?fc=module&module=ps_onepagecheckout&ajax=1&controller=opcsubmit&action=opcSubmit"
+    rm -f "${jar_path}"
+    page="$(curl -fsS -c "${jar_path}" -b "${jar_path}" -L "${PS_URL}/${PRODUCT_ID}-.html")"
+    token="$(printf '%s' "${page}" | grep -o 'name="token" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"$//')"
+    # The cart first: the page's token is no longer valid once registered.
+    curl -fsS -c "${jar_path}" -b "${jar_path}" -o /dev/null -X POST "${PS_URL}/carrito" \
+        --data-urlencode "token=${token}" --data-urlencode "id_product=${PRODUCT_ID}" \
+        --data-urlencode "id_customization=0" --data-urlencode "qty=1" --data-urlencode "add=1"
+    curl -fsS -c "${jar_path}" -b "${jar_path}" -o /dev/null -X POST "${PS_URL}/registro" \
+        --data-urlencode "id_gender=1" --data-urlencode "firstname=Ana" --data-urlencode "lastname=Perez" \
+        --data-urlencode "email=${mail}" --data-urlencode "password=e2e-Customer-Pass-1" --data-urlencode "birthday=" \
+        --data-urlencode "customer_privacy=1" --data-urlencode "psgdpr=1" --data-urlencode "submitCreate=1"
+    page="$(curl -fsS -c "${jar_path}" -b "${jar_path}" "${PS_URL}/pedido")"
+    token="$(printf '%s' "${page}" | grep -o '"static_token":"[^"]*"' | head -1 | sed 's/.*:"//;s/"$//')"
+    curl -fsS -c "${jar_path}" -b "${jar_path}" -o "${E2E}/checkout-one-page.json" -X POST "${opc}" \
+        -H 'Accept: application/json' -H 'X-Requested-With: XMLHttpRequest' \
+        --data-urlencode "token=${token}" --data-urlencode "static_token=${token}" --data-urlencode "email=${mail}" \
+        --data-urlencode "customer_privacy=1" --data-urlencode "psgdpr=1" --data-urlencode "id_country=${CHILE_ID}" \
+        --data-urlencode "firstname=Ana" --data-urlencode "lastname=Perez" --data-urlencode "address1=Delivery 1" \
+        --data-urlencode "postcode=832-0000" --data-urlencode "city=Santiago" --data-urlencode "billmysales_rut=$2" \
+        --data-urlencode "invoice_id_country=${CHILE_ID}" --data-urlencode "invoice_firstname=Empresa" \
+        --data-urlencode "invoice_lastname=Perez" --data-urlencode "invoice_address1=Billing 2" \
+        --data-urlencode "invoice_postcode=832-0001" --data-urlencode "invoice_city=Santiago" \
+        --data-urlencode "invoice_billmysales_rut=$3" --data-urlencode "invoice_billmysales_documento=Factura" \
+        --data-urlencode "delivery_option=1," --data-urlencode "conditions_to_approve[terms-and-conditions]=1" \
+        --data-urlencode "paymentMethod=ps_wirepayment"
     headers="$(curl -fsS -c "${jar_path}" -b "${jar_path}" -D - -o /dev/null -X POST "${PS_URL}/module/ps_wirepayment/validation")"
     printf '%s' "${headers}" | sed -n 's/.*id_order=\([0-9]*\).*/\1/p' | tr -d '\r'
 }
@@ -414,6 +451,18 @@ SAVED="$(fx get-config BILLMYSALES_TOKEN | tr -d '\r\n')"
 expect "${SAVED}" "${ADMIN_SECRET}" "secret kept as typed"
 set_config BILLMYSALES_TOKEN "${SECRET}" # restored for the remaining cases
 
+case_start 11 "One-page checkout, billing address other than the delivery one"
+if compose exec -T prestashop test -d modules/ps_onepagecheckout; then
+    set_config PS_ONE_PAGE_CHECKOUT_ENABLED 1
+    ORDER11="$(checkout_one_page jar11 "88.888.888-8" "99.999.999-9")"
+    [ -n "${ORDER11}" ] || fail "checkout refused: $(head -c 300 "${E2E}/checkout-one-page.json")"
+    set_order_state "${ORDER11}" 2
+    check "$(order_expectations "${ORDER11}" 2 '"meta": {"rut": "99.999.999-9", "documento": "Factura"}')"
+    set_config PS_ONE_PAGE_CHECKOUT_ENABLED 0
+else
+    pass "skipped: this PrestaShop version has no one-page checkout"
+fi
+
 # --- Cases: the built zip ----------------------------------------------------------
 
 say "Installing $(basename "${ZIP}") through the console (no mount)"
@@ -432,13 +481,13 @@ set_config BILLMYSALES_NOTIFY_STATUSES '["2","3"]'
 set_config BILLMYSALES_CUSTOM_FIELDS '[{"key":"rut","label":"RUT","values":[],"required":true},{"key":"documento","label":"Documento","values":["Boleta","Factura"],"required":false}]'
 CRON_TOKEN="$(fx get-config BILLMYSALES_CRON_TOKEN | tr -d '\r\n')"
 
-case_start 11 "Order through the checkout, module installed from the zip"
-ORDER11="$(checkout jar11 "Diego Rojas" "rut=77.777.777-7")"
-[ -n "${ORDER11}" ] || fail "checkout refused: $(tail -c 300 "${E2E}/checkout-address.html")"
-set_order_state "${ORDER11}" 2
-check "$(order_expectations "${ORDER11}" 2 "\"meta\": {\"rut\": \"77.777.777-7\"}")"
+case_start 12 "Order through the checkout, module installed from the zip"
+ORDER12="$(checkout jar12 "Diego Rojas" "rut=77.777.777-7")"
+[ -n "${ORDER12}" ] || fail "checkout refused: $(tail -c 300 "${E2E}/checkout-address.html")"
+set_order_state "${ORDER12}" 2
+check "$(order_expectations "${ORDER12}" 2 "\"meta\": {\"rut\": \"77.777.777-7\"}")"
 
-case_start 12 "Uninstall"
+case_start 13 "Uninstall"
 console prestashop:module uninstall billmysales > /dev/null
 TABLES="$(fx count-tables | tr -d '\r\n')"
 expect "${TABLES}" "0" "the module's tables are gone"

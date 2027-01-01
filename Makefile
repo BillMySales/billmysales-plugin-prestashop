@@ -15,7 +15,7 @@ ZIP      = dist/$(SLUG)-$(PLATFORM)-$(VERSION).zip
 TOOLS_IMAGE = billmysales-plugin-tools:php$(PHP_VERSION)-$(shell cksum docker/Dockerfile | cut -d ' ' -f 1)
 DOCKER_RUN  = docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR):/app" -w /app
 TOOLS       = $(DOCKER_RUN) -v billmysales-composer-cache:/tmp/composer $(TOOLS_IMAGE)
-NODE_IMAGE ?= node:24-alpine
+NODE_IMAGE ?= node:26-alpine
 NPM         = $(DOCKER_RUN) -e npm_config_cache=/tmp/npm -v billmysales-npm-cache:/tmp/npm $(NODE_IMAGE) npm
 
 tools:

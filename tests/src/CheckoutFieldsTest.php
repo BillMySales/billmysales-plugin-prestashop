@@ -175,4 +175,57 @@ final class CheckoutFieldsTest extends TestCase
         $meta = CheckoutFields::payload_meta($fields, ['a' => 'x', 'b' => '']);
         $this->assertSame(['a' => 'x'], $meta);
     }
+
+    /**
+     * Requests that save an address, and the prefix of the fields it was
+     * typed in.
+     *
+     * @return array<string, array{array<string, string>, array<string, mixed>, bool, string}>
+     */
+    public function request_prefix_cases(): array
+    {
+        $home = ['firstname' => 'Ana', 'lastname' => 'Perez', 'address1' => 'Entrega 1', 'city' => 'Santiago'];
+        $office = ['firstname' => 'Empresa', 'lastname' => 'Perez', 'address1' => 'Factura 2', 'city' => 'Santiago'];
+        $typed_office = $this->with_prefix('invoice_', $office);
+        $typed_home = $this->with_prefix('invoice_', $home);
+        return [
+            'only one address in the form' => [$home, $home, false, ''],
+            'delivery address of a form with both' => [$home, $home + $typed_office, false, ''],
+            'billing address of a form with both' => [$office, $home + $typed_office, true, 'invoice_'],
+            'billing address typed, delivery one chosen from the saved ones' => [$office, $typed_office, false, 'invoice_'],
+            'spaces around the typed values' => [$office, $home + ['invoice_address1' => ' Factura 2 '] + $typed_office, true, 'invoice_'],
+            'same data in both, delivery address' => [$home, $home + $typed_home, false, ''],
+            'same data in both, billing address' => [$home, $home + $typed_home, true, 'invoice_'],
+            'an address that is not in the form' => [['address1' => 'Otra 3'] + $home, $home + $typed_office, true, ''],
+            'billing fields left empty' => [$home, $home + $this->with_prefix('invoice_', array_fill_keys(array_keys($home), '')), true, ''],
+            'billing fields that are not text' => [$office, $home + ['invoice_address1' => ['Factura 2']] + $typed_office, true, ''],
+        ];
+    }
+
+    /**
+     * @dataProvider request_prefix_cases
+     * @param array<string, string> $address        Saved address.
+     * @param array<string, mixed>  $request        Request parameters.
+     * @param bool                  $delivery_saved The request saved another address before.
+     * @param string                $expected       Expected prefix.
+     * @return void
+     */
+    public function test_request_prefix(array $address, array $request, bool $delivery_saved, string $expected): void
+    {
+        $this->assertSame($expected, CheckoutFields::request_prefix($address, $request, $delivery_saved));
+    }
+
+    /**
+     * @param string                $prefix Prefix of the keys.
+     * @param array<string, string> $values Values, by key.
+     * @return array<string, string>
+     */
+    private function with_prefix(string $prefix, array $values): array
+    {
+        $prefixed = [];
+        foreach ($values as $key => $value) {
+            $prefixed[$prefix . $key] = $value;
+        }
+        return $prefixed;
+    }
 }

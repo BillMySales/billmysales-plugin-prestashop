@@ -137,6 +137,44 @@ final class CheckoutFields
     }
 
     /**
+     * The prefix of the form fields an address was typed in. PrestaShop's
+     * one-page checkout posts the delivery and the billing address in the
+     * same request, the billing one in fields that start with "invoice_",
+     * and saves them one after the other (the delivery address first)
+     * without telling which one is being saved: it's recognized by its data.
+     *
+     * @param array<string, string> $address        Saved address: the fields that every address has.
+     * @param array<string, mixed>  $request        Request parameters.
+     * @param bool                  $delivery_saved The request saved another address before this one.
+     * @return string "invoice_" for the billing address of a form with both, "" otherwise.
+     */
+    public static function request_prefix(array $address, array $request, bool $delivery_saved): string
+    {
+        $is_billing = self::was_typed_in($address, $request, 'invoice_');
+        $is_delivery = self::was_typed_in($address, $request, '');
+        return $is_billing && (!$is_delivery || $delivery_saved) ? 'invoice_' : '';
+    }
+
+    /**
+     * Whether an address has the data typed in a group of form fields.
+     *
+     * @param array<string, string> $address Saved address.
+     * @param array<string, mixed>  $request Request parameters.
+     * @param string                $prefix  Prefix of the group's fields.
+     * @return bool
+     */
+    private static function was_typed_in(array $address, array $request, string $prefix): bool
+    {
+        foreach ($address as $name => $value) {
+            $typed = $request[$prefix . $name] ?? null;
+            if (!is_string($typed) || trim($typed) !== trim($value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * A URL/attribute-safe key from a label.
      *
      * @param string $label Label.

@@ -31,7 +31,7 @@ $_MODULE['<{billmysales}prestashop>billmysales_ee9f47580caf7d30bde2bb534de363aa'
 $_MODULE['<{billmysales}prestashop>billmysales_1e6947ac7fb3a9529a9726eb692c8cc5'] = 'Clave secreta';
 $_MODULE['<{billmysales}prestashop>billmysales_bdefccb2c77e3109ab6bf94f3041077a'] = 'La clave secreta compartida con BillMySales, usada para firmar cada notificación.';
 $_MODULE['<{billmysales}prestashop>billmysales_7888db3d73f96b37f680167fdf17a076'] = 'Formato de los datos';
-$_MODULE['<{billmysales}prestashop>billmysales_80c7b621cccbb8624efb06d9ff899faf'] = '\"Estándar\" es lo que BillMySales procesa hoy. \"Webservice\" envía en cambio la representación del pedido propia del webservice de PrestaShop; úselo solo si su integración con BillMySales ya lo espera.';
+$_MODULE['<{billmysales}prestashop>billmysales_49293f63fe46335866f58663e1293d4e'] = '\"Estándar\" es lo que BillMySales procesa hoy. \"Webservice\" envía en cambio la representación del pedido propia del webservice de PrestaShop; úselo solo si su integración con BillMySales ya lo espera.';
 $_MODULE['<{billmysales}prestashop>billmysales_eb6d8ae6f20283755b339c0dc273988b'] = 'Estándar';
 $_MODULE['<{billmysales}prestashop>billmysales_a80d5e18649d829bda78450f7c862711'] = 'Webservice';
 $_MODULE['<{billmysales}prestashop>billmysales_00096f58cc3265b0af5c4011e4ea533f'] = 'Estados de pedido que notifican';
