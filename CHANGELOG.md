@@ -2,6 +2,15 @@
 
 All notable changes to this plugin. Versions follow [Semantic Versioning](https://semver.org).
 
+## [2.0.1] - 2027-01-01
+
+- Supported PrestaShop versions: 8.2, 9.1 and 9.2.
+- One-page checkout (PrestaShop 9.2): an order with a separate billing address
+  is sent with that address's custom fields (e.g. tax id), not with the delivery
+  address's.
+- Settings page in Spanish: the help of the payload format is translated.
+- Settings page: the secret field is wide enough to read what is typed.
+
 ## [2.0.0] - 2026-09-29
 
 Rewritten:
